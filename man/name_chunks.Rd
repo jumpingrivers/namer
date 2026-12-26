@@ -4,7 +4,7 @@
 \alias{name_chunks}
 \title{Name chunks in a single file}
 \usage{
-name_chunks(path, unname = FALSE, prefix)
+name_chunks(path, unname = FALSE, prefix, quarto = FALSE)
 }
 \arguments{
 \item{path}{Path to file}
@@ -15,6 +15,9 @@ contrast, with its default `unname = FALSE` only unlabelled chunks will be
 named.}
 
 \item{prefix}{prefix to use to name chunks. Default to cleaned name of the Rmd.}
+
+\item{quarto}{Should chunk labels be written as in-cell YAML (\code{#| label: ...})
+instead of inside the chunk header? Default is \code{FALSE}.}
 }
 \value{
 Always returns TRUE invisibly. Called for side effects.

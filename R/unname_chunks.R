@@ -37,7 +37,7 @@ unname_chunks <- function(path, chunk_name_prefix = NULL) {
   lines <- readLines(path)
 
   # get chunk info
-  chunk_headers_info <- get_chunk_info(lines)
+  chunk_headers_info = get_chunk_details(lines)
 
   # early exit if no chunk
   if (is.null(chunk_headers_info)) {
@@ -46,19 +46,32 @@ unname_chunks <- function(path, chunk_name_prefix = NULL) {
 
   if (is.null(chunk_name_prefix)) {
     # preserve the setup label, delete the others
-    chunk_headers_info$name[chunk_headers_info$name != "setup"] <- ""
+    del_labels = !is.na(chunk_headers_info$name) &
+      chunk_headers_info$name != "setup"
   } else {
     # preserve labels not starting with chunk_name_prefix
-    del_labels <- strtrim(chunk_headers_info$name, nchar(chunk_name_prefix)) %in%
+    del_labels = strtrim(chunk_headers_info$name, nchar(chunk_name_prefix)) %in%
       chunk_name_prefix
-    setup_label <- !(chunk_headers_info$name %in% "setup")
-    del_labels <- del_labels & setup_label
-    chunk_headers_info$name[del_labels] <- ""
+    setup_label = !(chunk_headers_info$name %in% "setup")
+    del_labels = del_labels & setup_label
   }
 
-  newlines <- re_write_headers(chunk_headers_info)
+  header_to_unname = chunk_headers_info[
+    del_labels & chunk_headers_info$header_named,
+    ,
+    drop = FALSE
+  ]
+  if (nrow(header_to_unname) > 0) {
+    header_to_unname$name = ""
+    newlines = re_write_headers(header_to_unname)
+    lines[newlines$index] = newlines$line
+  }
 
-  lines[newlines$index] <- newlines$line
+  yaml_indices = chunk_headers_info$label_index[del_labels]
+  yaml_indices = yaml_indices[!is.na(yaml_indices)]
+  if (length(yaml_indices) > 0) {
+    lines = lines[-yaml_indices]
+  }
 
   # save file
   writeLines(lines, path)
@@ -95,7 +108,7 @@ unname_chunks <- function(path, chunk_name_prefix = NULL) {
 #'                    "examples", "example1.Rmd"))
 #' }
 unname_dir_chunks <- function(dir) {
-  rmds <- fs::dir_ls(dir, regexp = "*.[Rr]md")
+  rmds = fs::dir_ls(dir, regexp = "*.[RrQq]md")
   purrr::walk(rmds, chatty_unname_chunks)
   return(invisible(TRUE))
 }

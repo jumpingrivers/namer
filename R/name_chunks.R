@@ -12,6 +12,7 @@
 #' @template path
 #' @template unname
 #' @template prefix
+#' @template quarto
 #'
 #' @export
 #'
@@ -25,7 +26,7 @@
 #' file.edit(temp_file_path)
 #' }
 #' file.remove(temp_file_path)
-name_chunks <- function(path, unname = FALSE, prefix) {
+name_chunks <- function(path, unname = FALSE, prefix, quarto = FALSE) {
   # read the whole file
   lines <- readLines(path)
 
@@ -40,6 +41,8 @@ name_chunks <- function(path, unname = FALSE, prefix) {
   # check if a force-unname should be done
   if (isTRUE(unname)) {
     unname_chunks(path)
+    lines = readLines(path)
+    chunk_headers_info = get_chunk_info(lines)
   }
 
   # filter the one corresponding to unnamed chunks
@@ -80,10 +83,14 @@ name_chunks <- function(path, unname = FALSE, prefix) {
       dplyr::mutate(name = new_chunk_names[as.character(.data$index)]) %>%
       dplyr::ungroup()
 
-    # re-write the header of these chunks
-    newlines <- re_write_headers(nownamed)
-    # replace original lines
-    lines[newlines$index] <- newlines$line
+    if (isTRUE(quarto)) {
+      lines = insert_yaml_labels(lines, nownamed)
+    } else {
+      # re-write the header of these chunks
+      newlines <- re_write_headers(nownamed)
+      # replace original lines
+      lines[newlines$index] <- newlines$line
+    }
 
     # re-get chunk names
     new_chunk_headers_info <- get_chunk_info(lines)
@@ -109,6 +116,7 @@ Maybe namer::unname_chunks before running name_chunks.")
 #'
 #' @template dir
 #' @template unname
+#' @template quarto
 #'
 #' @export
 #'
@@ -128,7 +136,7 @@ Maybe namer::unname_chunks before running name_chunks.")
 #' file.edit(file.path(temp_dir,
 #'                    "examples", "example1.Rmd"))
 #' }
-name_dir_chunks = function(dir, unname = FALSE) {
+name_dir_chunks = function(dir, unname = FALSE, quarto = FALSE) {
 
   if (isTRUE(unname)) {
     cli::cat_rule("Unnaming all chunks")
@@ -138,12 +146,12 @@ name_dir_chunks = function(dir, unname = FALSE) {
   cli::cat_rule("Naming all chunks")
 
   rmds = fs::dir_ls(dir, regexp = "*.[RrQq]md")
-  purrr::walk(rmds, chatty_name_chunks)
+  purrr::walk(rmds, chatty_name_chunks, quarto = quarto)
 
   return(invisible(TRUE))
 }
 
-chatty_name_chunks = function(path) {
+chatty_name_chunks = function(path, quarto = FALSE) {
   message(glue::glue("Scanning {path}..."))
-  name_chunks(path)
+  name_chunks(path, quarto = quarto)
 }
