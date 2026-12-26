@@ -104,3 +104,49 @@ test_that("unname_all_chunks works but gives a warning", {
 
 }
 )
+
+test_that("unname_chunks removes Quarto in-cell YAML labels", {
+  work_dir <- tempfile("namer-unname-qmd-")
+  dir.create(work_dir)
+  on.exit(unlink(work_dir, recursive = TRUE), add = TRUE)
+
+  qmd_path <- file.path(work_dir, "mixed.qmd")
+  writeLines(c(
+    "```{r}",
+    "#| label: setup",
+    "x <- 1",
+    "```",
+    "",
+    "```{r}",
+    "#| label: mixed-1",
+    "#| echo: false",
+    "y <- 2",
+    "```",
+    "",
+    "```{mermaid}",
+    "%%| label: mixed-2",
+    "flowchart LR",
+    "  A --> B",
+    "```",
+    "",
+    "```{ojs}",
+    "//| label: other-label",
+    "z = 3",
+    "```"
+  ), qmd_path)
+
+  unname_chunks(qmd_path, chunk_name_prefix = "mixed")
+  lines <- readLines(qmd_path)
+  chunk_info <- get_chunk_info(lines)
+
+  expect_equal(chunk_info$name, c("setup", NA, NA, "other-label"))
+  expect_true("#| echo: false" %in% lines)
+
+  unname_chunks(qmd_path)
+  lines_all <- readLines(qmd_path)
+  chunk_info_all <- get_chunk_info(lines_all)
+
+  expect_equal(chunk_info_all$name, c("setup", NA, NA, NA))
+  expect_true("#| label: setup" %in% lines_all)
+  expect_false(any(grepl("//\\| label:", lines_all)))
+})

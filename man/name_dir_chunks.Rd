@@ -4,7 +4,7 @@
 \alias{name_dir_chunks}
 \title{Name chunks of all Rmds in a dir}
 \usage{
-name_dir_chunks(dir, unname = FALSE)
+name_dir_chunks(dir, unname = FALSE, quarto = FALSE)
 }
 \arguments{
 \item{dir}{Path to folder}
@@ -13,6 +13,9 @@ name_dir_chunks(dir, unname = FALSE)
 Turning this option on will cause all existing labels to be overwritten. In
 contrast, with its default `unname = FALSE` only unlabelled chunks will be
 named.}
+
+\item{quarto}{Should chunk labels be written as in-cell YAML (\code{#| label: ...})
+instead of inside the chunk header? Default is \code{FALSE}.}
 }
 \value{
 Always returns TRUE invisibly. Called for side effects.

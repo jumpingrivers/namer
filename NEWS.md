@@ -1,3 +1,7 @@
+# namer (development version)
+
+* `name_chunks()` and `name_dir_chunks()` gain a `quarto` argument to write chunk labels as in-cell YAML (`#| label: ...`, `%%| label: ...`, `//| label: ...`), and `get_chunk_info()` and the `unname_*` functions now recognize and remove in-cell YAML labels (#42).
+
 # namer 0.1.10
 
 ## Bug fixes and minor improvements
